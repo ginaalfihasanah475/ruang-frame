@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { composeFrame } from '../features/editor/composeFrame.js'
-import { getTheme } from '../features/frames/themes.js'
-import { LAYOUTS } from '../features/frames/layouts.js'
+import { useResolvedFrame } from '../features/frames/useResolvedFrame.js'
 import { useSessionStore } from '../store/sessionStore.js'
 import { APP_NAME } from '../config.js'
 
@@ -18,26 +17,27 @@ function canvasToBlob(canvas, type, quality) {
 
 export default function Result() {
   const navigate = useNavigate()
-  const { photos, frame, resetSession } = useSessionStore()
-  const theme = getTheme(frame?.themeId)
-  const layout = LAYOUTS[frame?.layoutId]
+  const { photos, frame, edits, resetSession } = useSessionStore()
+  const resolved = useResolvedFrame(frame)
 
   const canvasRef = useRef(null)
   const [previewUrl, setPreviewUrl] = useState(null)
   const [canShare, setCanShare] = useState(false)
 
-  // Belum ada foto / frame -> arahkan ke halaman yang sesuai
+  // Penjaga: harus ada foto & frame yang cocok
   useEffect(() => {
     if (!photos.length) navigate('/studio', { replace: true })
-    else if (!theme || !layout || layout.count !== photos.length) navigate('/frames', { replace: true })
-  }, [photos.length, theme, layout, navigate])
+    else if (resolved === null || (resolved && resolved.layout.count !== photos.length))
+      navigate('/frames', { replace: true })
+  }, [photos.length, resolved, navigate])
 
+  // Susun hasil akhir resolusi penuh
   useEffect(() => {
-    if (!photos.length || !theme || !layout || layout.count !== photos.length) return
+    if (!resolved || resolved.layout.count !== photos.length) return
     let cancelled = false
     let url = null
 
-    composeFrame({ theme, layout, photos }).then(async (canvas) => {
+    composeFrame({ ...resolved, photos, edits }).then(async (canvas) => {
       if (cancelled) return
       canvasRef.current = canvas
       const blob = await canvasToBlob(canvas, 'image/png')
@@ -53,7 +53,7 @@ export default function Result() {
       cancelled = true
       if (url) URL.revokeObjectURL(url)
     }
-  }, [photos, theme, layout])
+  }, [photos, resolved, edits])
 
   async function download(type) {
     const canvas = canvasRef.current
@@ -96,14 +96,9 @@ export default function Result() {
       </header>
 
       <main className="mx-auto grid max-w-5xl items-center gap-8 px-4 pb-12 md:grid-cols-[1fr_320px]">
-        {/* Hasil */}
         <div id="print-area" className="flex justify-center">
           {previewUrl ? (
-            <img
-              src={previewUrl}
-              alt="Hasil photobooth"
-              className="max-h-[78dvh] max-w-full rounded-lg shadow-2xl"
-            />
+            <img src={previewUrl} alt="Hasil photobooth" className="max-h-[78dvh] max-w-full rounded-lg shadow-2xl" />
           ) : (
             <div className="grid h-[60dvh] w-64 animate-pulse place-items-center rounded-lg bg-beige text-sm text-cocoa/60">
               Menyusun foto…
@@ -111,11 +106,10 @@ export default function Result() {
           )}
         </div>
 
-        {/* Aksi */}
         <div className="no-print flex flex-col gap-3">
           <h1 className="font-serif text-3xl">Yay, jadi! 🎉</h1>
           <p className="mb-2 text-sm text-cocoa/70">
-            Frame: <strong>{theme?.name}</strong>
+            Frame: <strong>{resolved?.theme.name}</strong>
           </p>
 
           <button onClick={() => download('png')} disabled={!previewUrl} className="btn-primary disabled:opacity-40">
@@ -133,11 +127,14 @@ export default function Result() {
             🖨 Cetak
           </button>
 
-          <div className="mt-4 flex gap-3">
-            <Link to="/frames" className="flex-1 rounded-full bg-white py-3 text-center text-sm font-medium hover:bg-beige">
-              Ganti Frame
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <Link to="/editor" className="rounded-full bg-white py-3 text-center text-sm font-medium hover:bg-beige">
+              ✏️ Edit
             </Link>
-            <button onClick={newSession} className="flex-1 rounded-full bg-white py-3 text-sm font-medium hover:bg-beige">
+            <Link to="/frames" className="rounded-full bg-white py-3 text-center text-sm font-medium hover:bg-beige">
+              Frame
+            </Link>
+            <button onClick={newSession} className="rounded-full bg-white py-3 text-sm font-medium hover:bg-beige">
               Foto Lagi
             </button>
           </div>

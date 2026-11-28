@@ -208,7 +208,7 @@ export const THEMES = [
       ctx.fillText(title.toUpperCase(), x - 4, L.footerY + b * 0.58, maxW)
       ctx.fillStyle = '#111111'
       ctx.font = FONTS.mono(Math.round(b * 0.085))
-      ctx.fillText(`VOL.01 — ${date} — SPECIAL EDITION`, x, L.footerY + b * 0.8, maxW)
+      ctx.fillText(date ? `VOL.01 — ${date} — SPECIAL EDITION` : 'VOL.01 — SPECIAL EDITION', x, L.footerY + b * 0.8, maxW)
     },
   },
 

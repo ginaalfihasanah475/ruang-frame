@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import FrameCard from '../components/FrameCard.jsx'
 import { THEMES, CATEGORIES, MOODS } from '../features/frames/themes.js'
 import { LAYOUTS, layoutsFor } from '../features/frames/layouts.js'
+import { usePngFrames } from '../features/frames/pngFrames.js'
 import { useSessionStore } from '../store/sessionStore.js'
 
 function Chip({ active, onClick, children }) {
@@ -32,17 +33,24 @@ export default function Gallery() {
   const layout = LAYOUTS[layoutId] ?? layouts[0]
 
   const category = params.get('category') ?? 'all'
-  const list = THEMES.filter(
-    (t) => (category === 'all' || t.category === category) && (!mood || t.moods.includes(mood)),
+  const pngFrames = usePngFrames()
+
+  // Gabungan frame PNG (yang jumlah lubangnya cocok) + frame bawaan
+  const allFrames = [
+    ...pngFrames.filter((f) => f.layout.count === count),
+    ...THEMES.map((theme) => ({ theme, layout })),
+  ]
+  const list = allFrames.filter(
+    ({ theme: t }) => (category === 'all' || t.category === category) && (!mood || t.moods.includes(mood)),
   )
 
-  function choose(theme) {
-    setFrame({ themeId: theme.id, layoutId: layout.id })
-    navigate(photos.length ? '/result' : '/studio')
+  function choose({ theme, layout: l }) {
+    setFrame({ themeId: theme.id, layoutId: l.id })
+    navigate(photos.length ? '/editor' : '/studio')
   }
 
   function randomFrame() {
-    const pool = list.length ? list : THEMES
+    const pool = list.length ? list : allFrames
     choose(pool[Math.floor(Math.random() * pool.length)])
   }
 
@@ -109,14 +117,14 @@ export default function Gallery() {
         <p className="mt-16 text-center text-cocoa/60">Belum ada frame untuk kombinasi filter ini.</p>
       ) : (
         <div className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-          {list.map((t) => (
+          {list.map((f) => (
             <FrameCard
-              key={t.id}
-              theme={t}
-              layout={layout}
+              key={f.theme.id}
+              theme={f.theme}
+              layout={f.layout}
               photos={photos}
-              selected={frame?.themeId === t.id}
-              onSelect={() => choose(t)}
+              selected={frame?.themeId === f.theme.id}
+              onSelect={() => choose(f)}
             />
           ))}
         </div>
