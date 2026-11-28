@@ -6,7 +6,7 @@ import { SHARE_EXPIRE_DAYS } from '../config.js'
  * Pop-up QR Code.
  * state: { status: 'uploading' | 'ready' | 'error', url?, error? }
  */
-export default function QrModal({ state, onClose, onRetry }) {
+export default function QrModal({ state, onClose, onRetry, onDone, doneLabel = 'Selesai' }) {
   const [copied, setCopied] = useState(false)
 
   // Tutup dengan tombol Esc
@@ -75,8 +75,8 @@ export default function QrModal({ state, onClose, onRetry }) {
               <button onClick={copy} className="btn-ghost flex-1 py-2.5 text-sm">
                 {copied ? '✓ Tersalin' : 'Salin Link'}
               </button>
-              <button onClick={onClose} className="btn-primary flex-1 py-2.5 text-sm">
-                Selesai
+              <button onClick={onDone ?? onClose} className="btn-primary flex-1 py-2.5 text-sm">
+                {doneLabel}
               </button>
             </div>
           </>

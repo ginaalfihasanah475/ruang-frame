@@ -5,6 +5,7 @@ import { useResolvedFrame } from '../features/frames/useResolvedFrame.js'
 import { useSessionStore } from '../store/sessionStore.js'
 import { uploadCreation } from '../features/share/uploadCreation.js'
 import { useAuth } from '../features/auth/AuthProvider.jsx'
+import { useBooth } from '../features/booth/booth.js'
 import QrModal from '../components/QrModal.jsx'
 import { APP_NAME } from '../config.js'
 
@@ -33,6 +34,8 @@ export default function Result() {
   const [savedKey, setSavedKey] = useState(null)
   const [saveState, setSaveState] = useState({ status: 'idle' })
   const currentKey = `${previewUrl}|${user?.id ?? 'guest'}`
+  const booth = useBooth((s) => s.enabled)
+  const autoQrDone = useRef(false)
 
   // Penjaga: harus ada foto & frame yang cocok
   useEffect(() => {
@@ -130,6 +133,20 @@ export default function Result() {
 
   const isSaved = Boolean(user) && savedKey === currentKey
 
+  // Mode booth: QR langsung muncul begitu hasil foto siap
+  useEffect(() => {
+    if (booth && previewUrl && !autoQrDone.current) {
+      autoQrDone.current = true
+      makeQr()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [booth, previewUrl])
+
+  function finishBoothSession() {
+    resetSession()
+    navigate('/')
+  }
+
   const closeQr = useCallback(() => setQrOpen(false), [])
 
   function newSession() {
@@ -209,7 +226,15 @@ export default function Result() {
         </div>
       </main>
 
-      {qrOpen && <QrModal state={qr} onClose={closeQr} onRetry={makeQr} />}
+      {qrOpen && (
+        <QrModal
+          state={qr}
+          onClose={closeQr}
+          onRetry={makeQr}
+          onDone={booth ? finishBoothSession : undefined}
+          doneLabel={booth ? 'Selesai, foto lagi ✨' : 'Selesai'}
+        />
+      )}
     </div>
   )
 }
