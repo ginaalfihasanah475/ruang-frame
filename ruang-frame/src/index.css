@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+/* Identitas visual: minimalis + playful + premium */
+@theme {
+  --color-cream: #fbf7f1;
+  --color-beige: #efe6da;
+  --color-blush: #f6d3d9;
+  --color-rose: #e58fa0;
+  --color-sage: #b9c8b0;
+  --color-lavender: #d6cdee;
+  --color-cocoa: #5b4636;
+  --color-ink: #2e2520;
+
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-serif: "Playfair Display", Georgia, serif;
+}
+
+html,
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tombol utama dipakai berulang, jadi dibuat class sendiri */
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-7 py-3.5
+      font-semibold text-cream shadow-lg shadow-cocoa/20 transition
+      hover:-translate-y-0.5 hover:bg-cocoa active:translate-y-0;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-cocoa/20
+      px-6 py-3 font-medium text-cocoa transition hover:bg-beige;
+  }
+}
