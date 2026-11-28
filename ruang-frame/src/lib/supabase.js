@@ -15,8 +15,11 @@ if (!isSupabaseConfigured) {
 // null kalau belum dikonfigurasi, supaya aplikasi tetap bisa jalan saat tahap awal
 export const supabase = isSupabaseConfigured ? createClient(url, key) : null
 
-/** URL publik untuk file di Storage */
-export function publicUrl(bucket, path) {
+/**
+ * URL publik untuk file di Storage.
+ * options.download = 'nama-file.jpg' -> browser langsung mengunduh, bukan membuka gambar
+ */
+export function publicUrl(bucket, path, options) {
   if (!supabase || !path) return null
-  return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
+  return supabase.storage.from(bucket).getPublicUrl(path, options).data.publicUrl
 }

@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { composeFrame } from '../features/editor/composeFrame.js'
 import { useResolvedFrame } from '../features/frames/useResolvedFrame.js'
 import { useSessionStore } from '../store/sessionStore.js'
+import { uploadCreation } from '../features/share/uploadCreation.js'
+import QrModal from '../components/QrModal.jsx'
 import { APP_NAME } from '../config.js'
 
 function fileStamp() {
@@ -23,6 +25,8 @@ export default function Result() {
   const canvasRef = useRef(null)
   const [previewUrl, setPreviewUrl] = useState(null)
   const [canShare, setCanShare] = useState(false)
+  const [qrOpen, setQrOpen] = useState(false)
+  const [qr, setQr] = useState({ status: 'idle' }) // + key: previewUrl yang sudah di-upload
 
   // Penjaga: harus ada foto & frame yang cocok
   useEffect(() => {
@@ -81,6 +85,22 @@ export default function Result() {
     }
   }
 
+  // Upload sekali saja per hasil foto; kalau hasilnya berubah, upload ulang
+  async function makeQr() {
+    setQrOpen(true)
+    if (qr.status === 'ready' && qr.key === previewUrl) return
+    if (!canvasRef.current) return
+    setQr({ status: 'uploading' })
+    try {
+      const res = await uploadCreation(canvasRef.current)
+      setQr({ status: 'ready', url: res.url, key: previewUrl })
+    } catch (err) {
+      setQr({ status: 'error', error: err.message })
+    }
+  }
+
+  const closeQr = useCallback(() => setQrOpen(false), [])
+
   function newSession() {
     resetSession()
     navigate('/studio')
@@ -112,7 +132,10 @@ export default function Result() {
             Frame: <strong>{resolved?.theme.name}</strong>
           </p>
 
-          <button onClick={() => download('png')} disabled={!previewUrl} className="btn-primary disabled:opacity-40">
+          <button onClick={makeQr} disabled={!previewUrl} className="btn-primary py-4 text-base disabled:opacity-40">
+            📱 Ambil di HP (QR Code)
+          </button>
+          <button onClick={() => download('png')} disabled={!previewUrl} className="btn-ghost disabled:opacity-40">
             ⬇ Download PNG (kualitas terbaik)
           </button>
           <button onClick={() => download('jpg')} disabled={!previewUrl} className="btn-ghost disabled:opacity-40">
@@ -140,6 +163,8 @@ export default function Result() {
           </div>
         </div>
       </main>
+
+      {qrOpen && <QrModal state={qr} onClose={closeQr} onRetry={makeQr} />}
     </div>
   )
 }
