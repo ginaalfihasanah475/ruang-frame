@@ -44,3 +44,11 @@ body {
       px-6 py-3 font-medium text-cocoa transition hover:bg-beige;
   }
 }
+
+/* Saat dicetak: hanya tampilkan hasil foto */
+@media print {
+  @page { margin: 8mm; }
+  .no-print { display: none !important; }
+  body { background: #fff !important; }
+  #print-area img { max-height: 100vh !important; box-shadow: none !important; border-radius: 0 !important; }
+}

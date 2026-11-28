@@ -3,12 +3,12 @@ import { APP_NAME, APP_TAGLINE } from '../config.js'
 import SupabaseStatus from '../components/SupabaseStatus.jsx'
 
 const categories = [
-  { name: 'Cute & Lovely', color: 'bg-blush' },
-  { name: 'Cool & Street', color: 'bg-ink text-cream' },
-  { name: 'Calm & Minimalist', color: 'bg-sage' },
-  { name: 'Luxury & Elegant', color: 'bg-beige' },
-  { name: 'Typography & Editorial', color: 'bg-lavender' },
-  { name: 'Seasonal Edition', color: 'bg-rose text-white' },
+  { id: 'cute', name: 'Cute & Lovely', color: 'bg-blush' },
+  { id: 'street', name: 'Cool & Street', color: 'bg-ink text-cream' },
+  { id: 'minimal', name: 'Calm & Minimalist', color: 'bg-sage' },
+  { id: 'luxury', name: 'Luxury & Elegant', color: 'bg-beige' },
+  { id: 'editorial', name: 'Typography & Editorial', color: 'bg-lavender' },
+  { id: 'seasonal', name: 'Seasonal Edition', color: 'bg-rose text-white' },
 ]
 
 const steps = [
@@ -78,8 +78,8 @@ export default function Home() {
         <div className="flex flex-wrap justify-center gap-3">
           {categories.map((c) => (
             <Link
-              key={c.name}
-              to="/frames"
+              key={c.id}
+              to={`/frames?category=${c.id}`}
               className={`rounded-full px-5 py-2.5 text-sm font-medium shadow-sm transition hover:-translate-y-0.5 ${c.color}`}
             >
               {c.name}
