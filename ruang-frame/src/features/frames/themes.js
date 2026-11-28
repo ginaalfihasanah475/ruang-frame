@@ -17,6 +17,7 @@ export const CATEGORIES = [
   { id: 'luxury', label: 'Luxury & Elegant' },
   { id: 'editorial', label: 'Typography & Editorial' },
   { id: 'seasonal', label: 'Seasonal Edition' },
+  { id: 'custom', label: 'Frame-ku' }, // custom frame buatan pengunjung
 ]
 
 export const MOODS = [

@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
+// Rapikan URL: buang spasi, garis miring di akhir, dan "/rest/v1" kalau ikut tersalin.
+// URL yang benar hanya: https://xxxx.supabase.co
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
   .replace(/\/+$/, '')
   .replace(/\/rest\/v1$/, '')

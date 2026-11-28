@@ -9,6 +9,7 @@ import MyCreations from './pages/MyCreations.jsx'
 import Login from './pages/Login.jsx'
 import Share from './pages/Share.jsx'
 import NotFound from './pages/NotFound.jsx'
+import CustomFrame from './pages/CustomFrame.jsx'
 
 export default function App() {
   return (
@@ -16,6 +17,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/frames" element={<Gallery />} />
+        <Route path="/frames/new" element={<CustomFrame />} />
         <Route path="/my" element={<MyCreations />} />
         <Route path="/login" element={<Login />} />
         <Route path="*" element={<NotFound />} />

@@ -4,6 +4,7 @@ import { composeFrame } from '../features/editor/composeFrame.js'
 import { useResolvedFrame } from '../features/frames/useResolvedFrame.js'
 import { useSessionStore } from '../store/sessionStore.js'
 import { uploadCreation } from '../features/share/uploadCreation.js'
+import { useAuth } from '../features/auth/AuthProvider.jsx'
 import QrModal from '../components/QrModal.jsx'
 import { APP_NAME } from '../config.js'
 
@@ -26,7 +27,12 @@ export default function Result() {
   const [previewUrl, setPreviewUrl] = useState(null)
   const [canShare, setCanShare] = useState(false)
   const [qrOpen, setQrOpen] = useState(false)
-  const [qr, setQr] = useState({ status: 'idle' }) // + key: previewUrl yang sudah di-upload
+  const [qr, setQr] = useState({ status: 'idle' })
+  const { user } = useAuth()
+  const uploadRef = useRef(null) // { key, promise } — supaya satu hasil foto hanya di-upload sekali
+  const [savedKey, setSavedKey] = useState(null)
+  const [saveState, setSaveState] = useState({ status: 'idle' })
+  const currentKey = `${previewUrl}|${user?.id ?? 'guest'}`
 
   // Penjaga: harus ada foto & frame yang cocok
   useEffect(() => {
@@ -85,19 +91,44 @@ export default function Result() {
     }
   }
 
-  // Upload sekali saja per hasil foto; kalau hasilnya berubah, upload ulang
+  // Upload sekali saja per hasil foto (dan per akun); kalau hasilnya berubah, upload ulang.
+  // Saat login, hasil upload otomatis tersimpan permanen di My Creations.
+  function ensureUploaded() {
+    if (uploadRef.current?.key === currentKey) return uploadRef.current.promise
+    const promise = uploadCreation(canvasRef.current)
+    uploadRef.current = { key: currentKey, promise }
+    promise.catch(() => {
+      if (uploadRef.current?.promise === promise) uploadRef.current = null
+    })
+    return promise
+  }
+
   async function makeQr() {
-    setQrOpen(true)
-    if (qr.status === 'ready' && qr.key === previewUrl) return
     if (!canvasRef.current) return
+    setQrOpen(true)
     setQr({ status: 'uploading' })
     try {
-      const res = await uploadCreation(canvasRef.current)
-      setQr({ status: 'ready', url: res.url, key: previewUrl })
+      const res = await ensureUploaded()
+      setQr({ status: 'ready', url: res.url })
+      if (user) setSavedKey(currentKey)
     } catch (err) {
       setQr({ status: 'error', error: err.message })
     }
   }
+
+  async function saveToAccount() {
+    if (!canvasRef.current) return
+    setSaveState({ status: 'saving' })
+    try {
+      await ensureUploaded()
+      setSavedKey(currentKey)
+      setSaveState({ status: 'idle' })
+    } catch (err) {
+      setSaveState({ status: 'error', error: err.message })
+    }
+  }
+
+  const isSaved = Boolean(user) && savedKey === currentKey
 
   const closeQr = useCallback(() => setQrOpen(false), [])
 
@@ -141,6 +172,20 @@ export default function Result() {
           <button onClick={() => download('jpg')} disabled={!previewUrl} className="btn-ghost disabled:opacity-40">
             ⬇ Download JPG (ukuran kecil)
           </button>
+          {user ? (
+            <button
+              onClick={saveToAccount}
+              disabled={!previewUrl || isSaved || saveState.status === 'saving'}
+              className="btn-ghost disabled:opacity-60"
+            >
+              {isSaved ? '✓ Tersimpan di My Creations' : saveState.status === 'saving' ? 'Menyimpan…' : '💾 Simpan ke My Creations'}
+            </button>
+          ) : (
+            <Link to="/login?next=/result" className="text-center text-xs text-cocoa/60 underline">
+              Masuk untuk menyimpan foto ini selamanya
+            </Link>
+          )}
+          {saveState.status === 'error' && <p className="text-xs text-rose">{saveState.error}</p>}
           {canShare && (
             <button onClick={share} className="btn-ghost">
               📤 Bagikan

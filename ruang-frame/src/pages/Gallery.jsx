@@ -5,6 +5,8 @@ import { THEMES, CATEGORIES, MOODS } from '../features/frames/themes.js'
 import { LAYOUTS, layoutsFor } from '../features/frames/layouts.js'
 import { usePngFrames } from '../features/frames/pngFrames.js'
 import { useSessionStore } from '../store/sessionStore.js'
+import { useAuth } from '../features/auth/AuthProvider.jsx'
+import { useMyFrames } from '../features/frames/dbFrames.js'
 
 function Chip({ active, onClick, children }) {
   return (
@@ -34,9 +36,12 @@ export default function Gallery() {
 
   const category = params.get('category') ?? 'all'
   const pngFrames = usePngFrames()
+  const { user } = useAuth()
+  const { frames: myFrames } = useMyFrames(user)
 
   // Gabungan frame PNG (yang jumlah lubangnya cocok) + frame bawaan
   const allFrames = [
+    ...myFrames.filter((f) => f.layout.count === count),
     ...pngFrames.filter((f) => f.layout.count === count),
     ...THEMES.map((theme) => ({ theme, layout })),
   ]
@@ -92,7 +97,7 @@ export default function Gallery() {
         <Chip active={category === 'all'} onClick={() => setParams({})}>
           Semua
         </Chip>
-        {CATEGORIES.map((c) => (
+        {CATEGORIES.filter((c) => c.id !== 'custom' || myFrames.length > 0).map((c) => (
           <Chip key={c.id} active={category === c.id} onClick={() => setParams({ category: c.id })}>
             {c.label}
           </Chip>
@@ -110,6 +115,9 @@ export default function Gallery() {
         <button type="button" onClick={randomFrame} className="btn-ghost py-2 text-sm">
           🎲 Random Frame
         </button>
+        <Link to={user ? '/frames/new' : '/login?next=/frames/new'} className="btn-ghost py-2 text-sm">
+          ＋ Upload Frame-mu
+        </Link>
       </div>
 
       {/* Daftar frame */}
