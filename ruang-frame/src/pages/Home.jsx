@@ -64,8 +64,8 @@ export default function Home() {
           <Link to="/studio" className="btn-primary">
             📸 Start Photo Session
           </Link>
-          <Link to="/frames" className="btn-ghost">
-            Lihat Frame
+          <Link to="/room" className="btn-ghost">
+            👯 Foto Bareng Jarak Jauh
           </Link>
         </div>
       </section>

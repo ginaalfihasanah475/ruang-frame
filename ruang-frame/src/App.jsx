@@ -15,6 +15,8 @@ const Login = lazy(() => import('./pages/Login.jsx'))
 const Share = lazy(() => import('./pages/Share.jsx'))
 const CustomFrame = lazy(() => import('./pages/CustomFrame.jsx'))
 const NotFound = lazy(() => import('./pages/NotFound.jsx'))
+const RoomHome = lazy(() => import('./pages/RoomHome.jsx'))
+const RoomPage = lazy(() => import('./pages/RoomPage.jsx'))
 
 function PageLoader() {
   return (
@@ -35,6 +37,8 @@ export default function App() {
             <Route path="/frames/new" element={<CustomFrame />} />
             <Route path="/my" element={<MyCreations />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/room" element={<RoomHome />} />
+            <Route path="/room/:code" element={<RoomPage />} />
             <Route path="*" element={<NotFound />} />
           </Route>
 

@@ -23,6 +23,7 @@ export const useSessionStore = create((set) => ({
   replacePhoto: (index, photo) =>
     set((s) => ({ photos: s.photos.map((p, i) => (i === index ? photo : p)) })),
   resetPhotos: () => set({ photos: [] }),
+  setPhotos: (photos) => set({ photos }),
 
   setEdits: (patch) => set((s) => ({ edits: { ...s.edits, ...patch } })),
   updateSticker: (id, patch) =>

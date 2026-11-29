@@ -5,6 +5,7 @@ import { useAuth, displayName } from '../features/auth/AuthProvider.jsx'
 const links = [
   { to: '/', label: 'Home' },
   { to: '/frames', label: 'Frames' },
+  { to: '/room', label: 'Foto Bareng' },
   { to: '/my', label: 'My Creations' },
 ]
 

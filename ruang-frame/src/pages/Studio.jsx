@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useCamera } from '../features/camera/useCamera.js'
 import { beep, shutter } from '../features/camera/sound.js'
 import { useSessionStore } from '../store/sessionStore.js'
 import { APP_NAME } from '../config.js'
+import { submitRoomPhotos } from '../features/room/roomApi.js'
 
 const SHOT_OPTIONS = [3, 4, 6]
 const TIMER_OPTIONS = [3, 5, 10]
@@ -67,17 +68,40 @@ export default function Studio() {
   const [currentShot, setCurrentShot] = useState(0)
   const [flash, setFlash] = useState(false)
 
+  // Mode "Foto Bareng": /studio?room=KODE&shots=4
+  const [params] = useSearchParams()
+  const roomCode = params.get('room')
+  const roomShots = Number(params.get('shots'))
+  const [sending, setSending] = useState(null) // null | { done, total } | { error }
+
   const runRef = useRef(0) // id sesi; berubah = sesi lama dibatalkan
   const mirrorActive = mirror && cam.facingMode === 'user'
 
   // Batalkan hitung mundur kalau user meninggalkan halaman
   useEffect(() => () => { runRef.current++ }, [])
 
-  // Kalau baru kembali dari halaman frame dan foto sudah lengkap, langsung tampilkan review
+  // Mode room: mulai dari kosong dengan jumlah foto sesuai room.
+  // Mode biasa: kalau baru kembali dari halaman frame dan foto sudah lengkap, langsung tampilkan review.
   useEffect(() => {
-    if (photos.length > 0 && photos.length === shotCount) setPhase('review')
+    if (roomCode) {
+      resetPhotos()
+      if ([3, 4, 6].includes(roomShots)) setShotCount(roomShots)
+    } else if (photos.length > 0 && photos.length === shotCount) {
+      setPhase('review')
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  async function sendToRoom() {
+    setSending({ done: 0, total: photos.length })
+    try {
+      await submitRoomPhotos(roomCode, photos, (done, total) => setSending({ done, total }))
+      resetPhotos()
+      navigate(`/room/${roomCode}`)
+    } catch (err) {
+      setSending({ error: err.message })
+    }
+  }
 
   // Video sempat disembunyikan di tahap review -> jalankan lagi
   const { resume } = cam
@@ -251,7 +275,15 @@ export default function Studio() {
           <aside className="flex flex-col gap-4">
             {phase === 'setup' ? (
               <>
-                <OptionGroup label="Jumlah foto" options={SHOT_OPTIONS} value={shotCount} onChange={setShotCount} />
+                {roomCode ? (
+                  <div className="rounded-2xl bg-lavender px-4 py-3 text-sm">
+                    👯 <strong>Foto Bareng</strong> · room {roomCode}
+                    <br />
+                    <span className="text-cocoa/70">{shotCount} foto, nanti digabung dengan temanmu</span>
+                  </div>
+                ) : (
+                  <OptionGroup label="Jumlah foto" options={SHOT_OPTIONS} value={shotCount} onChange={setShotCount} />
+                )}
                 <OptionGroup label="Timer" options={TIMER_OPTIONS} value={timer} onChange={setTimer} format={(v) => `${v} dtk`} />
                 <Toggle label="Efek mirror" checked={mirror} onChange={setMirror} />
                 <Toggle label="Suara" checked={sound} onChange={setSound} />
@@ -302,10 +334,17 @@ export default function Studio() {
               <button onClick={cancel} className="btn-ghost">
                 Ulang Semua
               </button>
-              <button onClick={() => navigate('/frames')} className="btn-primary">
-                Lanjut Pilih Frame →
-              </button>
+              {roomCode ? (
+                <button onClick={sendToRoom} disabled={Boolean(sending && !sending.error)} className="btn-primary disabled:opacity-60">
+                  {sending && !sending.error ? `Mengirim ${sending.done}/${sending.total}…` : 'Kirim ke Room ✓'}
+                </button>
+              ) : (
+                <button onClick={() => navigate('/frames')} className="btn-primary">
+                  Lanjut Pilih Frame →
+                </button>
+              )}
             </div>
+            {sending?.error && <p className="mt-4 text-center text-sm text-rose">{sending.error}</p>}
           </section>
         )}
       </main>
